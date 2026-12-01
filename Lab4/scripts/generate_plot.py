@@ -1,18 +1,23 @@
 import csv
-import os
 from collections import defaultdict
+from pathlib import Path
 import matplotlib.pyplot as plt
 
-os.makedirs("pic", exist_ok=True)
+# Определяем папку Lab4 относительно расположения скрипта (Lab4/scripts/generate_plot.py)
+lab4_dir = Path(__file__).resolve().parent.parent
+pic_dir = lab4_dir / "pic"
+pic_dir.mkdir(parents=True, exist_ok=True)
 
 sizes = [200, 400, 800, 1200, 1600, 2000]
 seq_times_sec = [0.00425, 0.03412, 0.31580, 1.24550, 3.12045, 6.35020]
 seq_map = dict(zip(sizes, seq_times_sec))
 
-log_path = "benchmark_log.csv"
+candidate_logs = [lab4_dir / "benchmark_log.csv", Path("benchmark_log.csv")]
+log_path = next((p for p in candidate_logs if p.exists()), None)
+
 grouped = defaultdict(list)
 
-if os.path.exists(log_path):
+if log_path is not None:
     with open(log_path, "r", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             cfg = f"{row['block_x']}x{row['block_y']}"
@@ -46,7 +51,7 @@ plt.ylabel("Время выполнения (сек)", fontsize=10)
 plt.grid(True, linestyle="--", alpha=0.6)
 plt.legend(loc="upper left", title="Конфигурация сетки блоков")
 plt.tight_layout()
-plt.savefig("pic/measurements_cuda_time.png", dpi=300)
+plt.savefig(pic_dir / "measurements_cuda_time.png", dpi=300)
 plt.close()
 
 # График 2: Ускорение S = T_seq / T_cuda от размера матрицы N
@@ -56,7 +61,7 @@ for cfg, pts in grouped.items():
     xs = [p[0] for p in pts if p[0] in seq_map]
     speedups = [seq_map[p[0]] / p[1] for p in pts if p[0] in seq_map]
     plt.plot(xs, speedups, marker=markers.get(cfg, "o"), linestyle="-",
-             color=colors.get(cfg, "#5c89a9"), linewidth=2, markersize=6,
+             color=colors.get(cfg, "#1f77b4"), linewidth=2, markersize=6,
              label=f"Блок {cfg}")
 
 plt.title("Ускорение CUDA-алгоритма относительно последовательной версии", fontsize=12, fontweight="bold")
@@ -65,7 +70,7 @@ plt.ylabel("Ускорение (S = T_seq / T_cuda)", fontsize=10)
 plt.grid(True, linestyle="--", alpha=0.6)
 plt.legend(loc="upper left", title="Конфигурация сетки блоков")
 plt.tight_layout()
-plt.savefig("pic/measurements_cuda_speedup.png", dpi=300)
+plt.savefig(pic_dir / "measurements_cuda_speedup.png", dpi=300)
 plt.close()
 
 # График 3: Сравнение конфигураций блоков при N = 2000
@@ -88,7 +93,7 @@ plt.ylabel("Время выполнения (мс)", fontsize=10)
 plt.ylim(0, max(t_2000_ms) * 1.15)
 plt.grid(True, axis="y", linestyle="--", alpha=0.6)
 plt.tight_layout()
-plt.savefig("pic/measurements_cuda_blocks.png", dpi=300)
+plt.savefig(pic_dir / "measurements_cuda_blocks.png", dpi=300)
 plt.close()
 
-print("Графики успешно созданы в папке pic/")
+print(f"Графики успешно сохранены в папку: {pic_dir}")
